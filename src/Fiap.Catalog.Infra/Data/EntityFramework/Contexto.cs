@@ -6,6 +6,7 @@ namespace Fiap.Catalog.Infra.Data.EntityFramework
   public class Contexto : DbContext
   {
     protected Contexto() : base() { }
+
     public static string DefaultSchema { get { return "dbo"; } }
 
     readonly string _defaultSchema = DefaultSchema;

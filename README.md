@@ -198,7 +198,7 @@ O token é gerado pela API de usuários. Com ela rodando (por exemplo, em `http:
 ```bash
 curl -X POST http://localhost:8081/api/Auth \
   -H "Content-Type: application/json" \
-  -d '{"login":"douglas.loc@hotmail.com","senha":"Admin@123"}'
+  -d '{"login":"<e-mail-do-usuario>","senha":"<senha>"}'
 ```
 
 No PowerShell use `curl.exe` em vez de `curl`. A resposta traz o token (válido por 30 minutos):

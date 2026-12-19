@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-api-deployment
+  labels:
+    app: svc-catalog-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: svc-catalog-api
+  template:
+    metadata:
+      labels:
+        app: svc-catalog-api
+    spec:
+      containers:
+        - name: container-catalog-api
+          image: douglasloc/src-api-catalog:v3
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - secretRef:
+                name: catalog-data-base-credentials
+            - secretRef:
+                name: catalog-key-credentials
+          env:
+            - name: AzureStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: azure-storage-credentials
+                  key: connection-string
+            - name: MongoDb__ConnectionString
+              value: "mongodb://mongodb-svc:27017"
+            - name: MongoDb__Database
+              value: "fiap_catalog"
+            - name: Redis__ConnectionString
+              value: "redis-svc:6379"
+            - name: ASPNETCORE_URLS
+              value: "http://+:8082"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development"
+          readinessProbe:
+            tcpSocket:
+              port: 8082
+            initialDelaySeconds: 5
+            periodSeconds: 10
