@@ -6,7 +6,7 @@ API de **catálogo de jogos** da plataforma Fiap Cloud Games. Ela cuida do cadas
 |---|---|
 | Cadastro de jogos e biblioteca dos usuários | **SQLite** (EF Core). O banco já vem no repositório |
 | Autenticação e autorização | Valida o token **JWT** gerado pela API de usuários (`Fiap.Users`), com perfis `Administrador` e `Usuario` |
-| Cache das consultas de jogos | **Redis** (`IDistributedCache` + StackExchange.Redis), com TTL de 60 s |
+| Cache das consultas de jogos | **Redis** (`IDistributedCache` + StackExchange.Redis), com TTL de 15 s |
 | Histórico de eventos (jogo criado/alterado, compra, pedido, pagamento) | **MongoDB** (NoSQL), com o driver oficial `MongoDB.Driver` |
 | Pedido de compra | Publica na fila `queue-order-placed` do **Azure Storage Queue**, para a API de pagamentos |
 | Pagamento processado | Consome a fila `catalogo-payment-processed-event` e coloca o jogo na biblioteca do usuário |
@@ -275,7 +275,7 @@ Em variáveis de ambiente, o `:` do `appsettings` vira `__` (por exemplo, `Mongo
 | `MongoDb__Database` | Nome do banco no MongoDB | `fiap_catalog` |
 | `MongoDb__EventosCollection` | Nome da coleção de eventos | `eventos_catalogo` |
 | `Redis__ConnectionString` | Endereço do Redis (por exemplo `redis:6379`). Vazio, usa cache em memória local | vazio (`redis:6379` no compose e `redis-svc:6379` no Kubernetes) |
-| `Redis__TtlSegundos` | Tempo de vida de cada entrada do cache, em segundos | `60` |
+| `Redis__TtlSegundos` | Tempo de vida de cada entrada do cache, em segundos | `15` |
 
 ## Fluxo de compra e filas do Azure
 
@@ -369,7 +369,7 @@ kubectl exec deploy/mongodb-deployment -- mongosh fiap_catalog --quiet --eval "d
 
 ## Cache com Redis
 
-As consultas `GET /api/Jogo` (lista) e `GET /api/Jogo/{id}` são guardadas no Redis por 60 segundos (`Redis__TtlSegundos`). A primeira chamada vai ao SQLite, e as seguintes, com os mesmos parâmetros, saem do Redis.
+As consultas `GET /api/Jogo` (lista) e `GET /api/Jogo/{id}` são guardadas no Redis por 15 segundos (`Redis__TtlSegundos`). A primeira chamada vai ao SQLite, e as seguintes, com os mesmos parâmetros, saem do Redis.
 
 - **Invalidação:** ao cadastrar (`POST /api/Jogo`) ou alterar (`PUT /api/Jogo/{id}`) um jogo, todas as consultas de jogos são invalidadas. A API troca um "número de versão" que faz parte da chave, e as entradas antigas expiram sozinhas.
 - **Resiliência:** se o Redis cair, a API consulta o banco normalmente e só registra um aviso no log.
@@ -537,7 +537,7 @@ Se a API for exposta por um Kong, use estes dados:
 | **403** em `/api/Jogo` ou `/api/Evento` | O usuário tem perfil `Usuario` | Use um token de `Administrador` |
 | `GET /api/Evento` devolve **500** | A API não alcança o MongoDB (timeout de 3 s) | Confira o pod do Mongo e `MongoDb__ConnectionString`. O log mostra `localhost:27017` quando a variável não foi definida |
 | Log com `Cache indisponível` | Redis fora do ar ou `Redis__ConnectionString` errada | A API segue funcionando pelo banco. Suba o Redis e confira o endereço (`redis:6379` no compose, `redis-svc:6379` no cluster) |
-| Alterei um jogo e o `GET` ainda mostra o valor antigo | A alteração foi feita direto no banco, sem passar pela API, ou há outra réplica com cache em memória | Espere o TTL (60 s) ou use Redis compartilhado |
+| Alterei um jogo e o `GET` ainda mostra o valor antigo | A alteração foi feita direto no banco, sem passar pela API, ou há outra réplica com cache em memória | Espere o TTL (15 s) ou use Redis compartilhado |
 | Log com `Falha ao gravar o evento ... Connection refused` | MongoDB fora do ar, ou a API apontando para `localhost` dentro do container | Suba o Mongo e defina `MongoDb__ConnectionString` |
 | Log com `Falha ao consultar a fila` ou `Falha ao enviar mensagem para a fila` | Azurite ou conta do Azure inacessíveis | Suba o Azurite (`docker compose up -d azurite`) ou confira `AzureStorage__ConnectionString` |
 | Fiz o pedido, mas o jogo não aparece na biblioteca | A API de pagamentos não publicou em `catalogo-payment-processed-event`, ou o pagamento foi reprovado | Veja a fila e os eventos `PedidoRealizado` e `PagamentoAprovado` em `/api/Evento` |
