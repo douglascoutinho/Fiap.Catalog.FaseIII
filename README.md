@@ -398,9 +398,9 @@ O contexto de build é a **pasta `src`** (a que contém `Fiap.Catalog.Api`, `Fia
 
 ```bash
 cd src
-docker build -f Fiap.Catalog.Api/Dockerfile -t <seu-usuario-dockerhub>/src-api-catalog:v2 .
+docker build -f Fiap.Catalog.Api/Dockerfile -t <seu-usuario-dockerhub>/src-api-payments:v4 .
 docker login
-docker push <seu-usuario-dockerhub>/src-api-catalog:v2
+docker push <seu-usuario-dockerhub>/src-api-payments:v4
 ```
 
 > No Windows, use `Fiap.Catalog.Api\Dockerfile` (barra invertida) se o terminal reclamar do caminho.
@@ -436,7 +436,7 @@ unset CS
 Em `k8s/03-deployment-catalog.yaml`, troque a imagem pela que você publicou (ou mantenha a do repositório, se ela for pública):
 
 ```yaml
-image: <seu-usuario-dockerhub>/src-api-catalog:v2
+image: <seu-usuario-dockerhub>/src-api-payments:v4
 ```
 
 ### Passo 3: Aplique os manifestos
